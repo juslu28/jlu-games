@@ -550,3 +550,9 @@ dialog input:focus, .btn:focus-visible, .card.pick:focus-visible, button:focus-v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Short portrait phones: keep the top seats clear of the status line. */
+@media (max-width: 720px) and (max-height: 700px) and (orientation: portrait) {
+  .pos-2, .pos-3 { --y: 16%; }
+  .center { top: 40%; }
+}
