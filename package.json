@@ -1,0 +1,17 @@
+{
+  "name": "jlu-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small multiplayer games to play with friends.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
