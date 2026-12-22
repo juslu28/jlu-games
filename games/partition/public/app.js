@@ -396,12 +396,12 @@
       else if (board) detail = `<b>${board.totals[i]}</b> <span class="muted">square${board.totals[i] === 1 ? '' : 's'}</span>`;
       else detail = '<span class="muted">Ready</span>';
       const breaker = board && board.breakers
-        ? `<span class="breaker${board.breakers[i] ? '' : ' used'}" title="Wall breaker">${board.breakers[i] ? 'Breaker' : 'Breaker used'}</span>` : '';
+        ? `<span class="breaker${board.breakers[i] ? '' : ' used'}" title="${board.breakers[i] ? 'Wall breaker ready' : 'Wall breaker used'}">Breaker</span>` : '';
       const offline = view.mode === 'online' && p.joined && !p.connected ? '<span class="muted"> · offline</span>' : '';
       return `<div class="player ${p.color}${active ? ' active' : ''}${winner ? ' winner' : ''}">
         <i class="swatch"></i>
         <div class="who"><span class="name">${p.joined ? esc(p.name) : COLOR_LABEL[p.color]}${mine ? ' <span class="muted">(you)</span>' : ''}${offline}</span>
-          <span class="detail">${detail}${breaker}</span></div>
+          <span class="detail">${detail}</span>${breaker}</div>
       </div>`;
     }).join('');
   }
@@ -449,7 +449,7 @@
         const any = selected && legal.moves[selected].some((m) => m.breaks !== null);
         if (pendingBreak) hint = 'Two walls are in reach. Tap the wall to break.';
         else if (!selected) hint = 'Wall breaker on. Tap one of your counters.';
-        else hint = any ? 'Tap a marked square to break through the wall in the way.' : 'This counter has no wall to break. Try the other one.';
+        else hint = any ? 'Tap a marked square to break through the wall in the way.' : 'This counter has no wall to break.';
       }
       breaker = `<div class="row"><button class="btn${breakerOn ? ' on' : ''}" data-cmd="breaker"${has ? '' : ' disabled'}>${has ? (breakerOn ? 'Wall breaker: on' : 'Use wall breaker') : 'Wall breaker used'}</button></div>`;
     }
@@ -470,6 +470,11 @@
       if (!legal.moves[here.id].length) return toast('That counter cannot move.');
       selected = selected === here.id ? null : here.id;
       pendingBreak = null;
+      if (selected) {
+        // Show whichever kind of move this counter actually has, so a tap never highlights nothing.
+        const moves = legal.moves[selected];
+        if (!moves.some((m) => (breakerOn ? m.breaks !== null : m.breaks === null))) breakerOn = !breakerOn;
+      }
       return render();
     }
     if (!selected) return;
@@ -509,7 +514,10 @@
       return renderActions();
     }
     switch (d.cmd) {
-      case 'rules': return el.rules.showModal();
+      case 'rules':
+        el.rules.showModal();
+        el.rules.scrollTop = 0;
+        return;
       case 'copy': return void copyInvite();
       case 'rematch': return void send({ t: 'rematch' });
       case 'breaker':

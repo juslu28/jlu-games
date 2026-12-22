@@ -155,7 +155,7 @@ button:disabled { cursor: default; }
 .who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .name { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.breaker { margin-left: 6px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--c); color: var(--c); font-size: 11px; font-weight: 600; }
+.breaker { align-self: flex-start; margin-top: 3px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--c); color: var(--c); font-size: 11px; font-weight: 600; }
 .breaker.used { border-color: var(--line); color: var(--muted); text-decoration: line-through; }
 
 /* ----------------------------------------------------------------- actions */
@@ -244,6 +244,12 @@ button:focus-visible, input:focus, a:focus-visible { outline: 2px solid var(--go
 .banner.sticky { border-radius: 14px; border-color: var(--red); }
 .banner a { color: var(--gold); margin-left: 6px; }
 .toast { bottom: 120px; }
+
+@media (max-width: 480px) {
+  .players { gap: 6px; padding: 0 8px 8px; }
+  .player { gap: 7px; padding: 6px 8px; }
+  .swatch { width: 12px; height: 12px; border-radius: 4px; }
+}
 
 /* Wide screens: players and controls sit beside the board instead of under it. */
 @media (min-width: 900px) and (min-height: 560px) {
