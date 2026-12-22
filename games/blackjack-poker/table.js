@@ -30,6 +30,7 @@ const DEFAULTS = {
   turnMs: 30_000, // time to act
   extraMs: 15_000, // "+15s", once per player per round
   awayMs: 1_500, // a disconnected player who already timed out is moved along quickly
+  idleMs: 8_000, // a connected player who already timed out this round gets a short clock
   showdownMs: 9_000, // pause on the result before the next deal
   foldMs: 4_500, // shorter pause when the round ended by folds
   resumeMs: 3_000, // pause before dealing once enough players are ready again
@@ -88,6 +89,8 @@ export class Table {
         cashedOut: 0, // total chips taken off the table
         connected: true,
         away: false, // timed out while disconnected; skipped until they return
+        idle: false, // timed out while connected; sits out until they act or say they are back
+        lastStack: 0, // what they left the table with, so they cannot return with less
         sittingOut: false,
         leaving: false, // stood up mid-round; unseated when the round ends
         usedExtra: false,
@@ -97,6 +100,7 @@ export class Table {
     pl.name = name;
     pl.connected = true;
     pl.away = false;
+    this.arm(); // back in time for their own turn: give them a full clock
     this.kick();
   }
 
@@ -132,9 +136,11 @@ export class Table {
     if (this.seats[seat] !== null) throw new RuleError('That seat is taken');
     this.seats[seat] = pl.id;
     pl.seat = seat;
-    pl.chips = this.cfg.buyIn;
-    pl.bought += this.cfg.buyIn;
+    // Coming back means bringing back at least what you left with.
+    pl.chips = Math.max(this.cfg.buyIn, pl.lastStack);
+    pl.bought += pl.chips;
     pl.sittingOut = false;
+    pl.idle = false;
     pl.leaving = false;
     this.say(`${pl.name} sat down with ${chipWord(pl.chips)}.`);
     this.kick();
@@ -155,6 +161,7 @@ export class Table {
   unseat(pl) {
     this.say(`${pl.name} left the table with ${chipWord(pl.chips)}.`);
     pl.cashedOut += pl.chips;
+    pl.lastStack = pl.chips;
     pl.chips = 0;
     this.seats[pl.seat] = null;
     pl.seat = null;
@@ -176,6 +183,8 @@ export class Table {
   setSittingOut(pl, value) {
     if (pl.seat === null) throw new RuleError('Take a seat first');
     pl.sittingOut = value;
+    pl.idle = false;
+    this.arm();
     this.kick();
   }
 
@@ -283,6 +292,11 @@ export class Table {
   play(pl, action) {
     if (!this.roundActive()) throw new RuleError('No round in progress');
     act(this.round, pl.id, action);
+    if (pl.idle) {
+      // They are clearly back.
+      pl.idle = false;
+      pl.sittingOut = false;
+    }
     this.afterChange();
   }
 
@@ -329,17 +343,17 @@ export class Table {
       this.deadline = null;
       return;
     }
-    const gone = waiting.every((id) => {
-      const pl = this.players.get(id);
-      return pl.away && !pl.connected;
-    });
+    // Players who already let the clock run out this round do not hold everyone up again.
+    const absent = waiting.map((id) => this.players.get(id));
+    const pace = absent.every((pl) => pl.away && !pl.connected) ? 'away'
+      : absent.every((pl) => pl.idle || (pl.away && !pl.connected)) ? 'idle' : 'full';
     // During the reveal everyone shares one clock; otherwise each move gets a fresh one.
     const step = this.round.phase === 'reveal' ? 'reveal' : this.round.seq;
-    const key = `${this.roundNo}:${step}:${gone}`;
+    const key = `${this.roundNo}:${step}:${pace}`;
     if (key === this.timerKey) return;
     this.timerKey = key;
     clearTimeout(this.turnTimer);
-    const ms = gone ? this.cfg.awayMs : this.cfg.turnMs;
+    const ms = { away: this.cfg.awayMs, idle: this.cfg.idleMs, full: this.cfg.turnMs }[pace];
     this.deadline = Date.now() + ms;
     this.turnTimer = setTimeout(() => this.onTimeout(), ms);
   }
@@ -350,7 +364,12 @@ export class Table {
       const pl = this.players.get(id);
       const action = autoAction(this.round, id);
       if (!action) continue;
-      if (!pl.connected) pl.away = true;
+      if (!pl.connected) {
+        pl.away = true;
+      } else {
+        pl.idle = true;
+        pl.sittingOut = true; // from the next round, until they act or tap "Deal me in"
+      }
       act(this.round, id, action);
       this.say(`${pl.name} ran out of time.`);
     }

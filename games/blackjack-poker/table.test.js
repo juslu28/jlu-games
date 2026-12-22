@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createTable } from './table.js';
 import { RuleError } from './engine.js';
 
-const FAST = { turnMs: 60, extraMs: 80, awayMs: 10, showdownMs: 30, foldMs: 20, resumeMs: 10 };
+const FAST = { turnMs: 60, extraMs: 80, awayMs: 10, idleMs: 25, showdownMs: 30, foldMs: 20, resumeMs: 10 };
 
 function seeded(seed) {
   let a = (seed * 0x9e3779b9) >>> 0;
@@ -276,4 +276,49 @@ test('bad requests are rejected without breaking the table', (t) => {
   assert.throws(() => table.handle('ann', { t: 'start' }), /already running/);
   assert.throws(() => table.handle('ann', { t: 'rebuy' }), RuleError);
   assert.equal(table.view('ann').round.phase, 'reveal');
+});
+
+test('a connected player who lets the clock run out sits out until they act or say they are back', async (t) => {
+  const table = setup(['ann', 'bob', 'cat'], { idleMs: 200 }, t);
+  table.handle('ann', { t: 'start' });
+  table.handle('ann', { t: 'act', action: { type: 'reveal', index: 0 } });
+  table.handle('bob', { t: 'act', action: { type: 'reveal', index: 0 } });
+  await sleep(80); // cat (still connected) times out on the reveal
+  assert.equal(table.view('cat').you.sittingOut, true);
+  await passRoundSkipping(table, 'cat'); // the short idle clock moves cat along
+  await sleep(80);
+  let view = table.view('ann');
+  assert.equal(view.round.no, 2);
+  assert.equal(view.seats[2].inRound, false);
+  table.handle('cat', { t: 'sitout', value: false });
+  passRound(table);
+  await sleep(80);
+  assert.equal(table.view('ann').seats[2].inRound, true);
+
+  // Acting again in the same round cancels the sit-out.
+  table.handle('ann', { t: 'act', action: { type: 'reveal', index: 0 } });
+  table.handle('bob', { t: 'act', action: { type: 'reveal', index: 0 } });
+  await sleep(80);
+  assert.equal(table.view('cat').you.sittingOut, true);
+  assert.equal(table.view('ann').round.phase, 'bet1');
+  while (table.view('ann').round.waiting[0] !== 'cat') {
+    table.handle(table.view('ann').round.waiting[0], { t: 'act', action: { type: 'check' } });
+  }
+  table.handle('cat', { t: 'act', action: { type: 'check' } });
+  assert.equal(table.view('cat').you.sittingOut, false);
+});
+
+test('leaving and coming back does not shrink or reset a winning stack', (t) => {
+  const table = setup(['ann', 'bob'], {}, t);
+  table.players.get('ann').chips = 35; // pretend ann won 15 from bob
+  table.players.get('bob').chips = 5;
+  table.handle('ann', { t: 'stand' });
+  table.handle('ann', { t: 'sit', seat: 3 });
+  table.handle('bob', { t: 'stand' });
+  table.handle('bob', { t: 'sit', seat: 1 });
+  const view = table.view('ann');
+  assert.equal(view.seats[3].chips, 35);
+  assert.equal(view.seats[1].chips, 20);
+  assert.equal(view.ledger.reduce((s, l) => s + l.net, 0), 0);
+  assert.deepEqual(view.ledger.map((l) => l.net), [15, -15]);
 });
