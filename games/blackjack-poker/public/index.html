@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1016">
+  <title>Blackjack Poker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='4' fill='%23f5efe2'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' text-anchor='middle' font-family='system-ui' fill='%23161b24'%3E7%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="icon-btn" href="/" aria-label="All games" title="All games">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <h1>Blackjack Poker</h1>
+    <button class="code" data-cmd="copy" title="Copy invite link">
+      <span>Table</span><b id="code"></b>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+    </button>
+    <span class="grow"></span>
+    <button class="text-btn" data-open="rules">Rules</button>
+    <button class="text-btn" data-open="ledger">Ledger</button>
+    <button class="text-btn" data-open="log">Log</button>
+    <button class="icon-btn" data-cmd="menu" aria-label="Table menu" title="Table menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+    </button>
+  </header>
+
+  <div id="ticker" class="ticker" aria-live="polite"></div>
+
+  <main id="stage">
+    <div class="table">
+      <div class="felt"></div>
+      <div id="center" class="center"></div>
+      <div id="seats"></div>
+    </div>
+  </main>
+
+  <footer id="actions" class="actions"></footer>
+
+  <div id="menu" class="menu" hidden></div>
+
+  <aside id="drawer" class="drawer" hidden>
+    <div class="drawer-head">
+      <nav>
+        <button data-open="rules">Rules</button>
+        <button data-open="ledger">Ledger</button>
+        <button data-open="log">Log</button>
+      </nav>
+      <button class="icon-btn" data-cmd="close-drawer" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <dialog id="name-dialog">
+    <form method="dialog" id="name-form">
+      <h2>What should we call you?</h2>
+      <input id="name-input" maxlength="14" autocomplete="nickname" placeholder="Your name" required>
+      <button class="btn primary" type="submit">Join table</button>
+    </form>
+  </dialog>
+
+  <div id="banner" class="banner" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

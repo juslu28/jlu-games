@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1016">
+  <title>JLU Games</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='4' fill='%23f5efe2'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' text-anchor='middle' font-family='system-ui' fill='%23161b24'%3E7%3C/text%3E%3C/svg%3E">
+  <style>
+    :root { --bg: #0d1016; --panel: #161b24; --line: #2a3242; --text: #e9edf4; --muted: #8d97a9; --gold: #f0b84a; --red: #ef5d62; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8vh 16px 40px;
+      background: radial-gradient(120% 80% at 50% 0%, #182030 0%, var(--bg) 60%);
+      color: var(--text);
+      font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 { margin: 0; font-size: 30px; letter-spacing: 0.01em; }
+    .sub { margin: 6px 0 30px; color: var(--muted); }
+    .card {
+      width: min(440px, 100%);
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .card + .card { margin-top: 16px; }
+    h2 { margin: 0 0 4px; font-size: 20px; }
+    .card p { margin: 0 0 16px; color: #c2cad8; font-size: 15px; }
+    label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+    .row { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+    #code { text-transform: uppercase; letter-spacing: 0.2em; font-weight: 650; }
+    #code::placeholder { letter-spacing: 0.08em; font-weight: 400; text-transform: none; }
+    button {
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #1d2430;
+      color: var(--text);
+      font: inherit;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    button.primary { background: var(--gold); border-color: var(--gold); color: #1b1405; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    input:focus, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .or { margin: 18px 0 14px; border-top: 1px solid var(--line); }
+    .error { min-height: 20px; margin: 10px 0 0; color: var(--red); font-size: 14px; }
+    .tags { display: flex; gap: 6px; margin: 0 0 14px; }
+    .tags span { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>JLU Games</h1>
+  <p class="sub">Games to play with friends. No accounts, just a table code.</p>
+
+  <section class="card">
+    <h2>Blackjack Poker</h2>
+    <div class="tags"><span>2–5 players</span><span>Cards &amp; chips</span></div>
+    <p>Get as close to the round's limit as you can without going over, and bet on it like poker.</p>
+
+    <form id="create">
+      <label for="buyin">Buy-in (chips each player starts with)</label>
+      <div class="row">
+        <input id="buyin" type="number" inputmode="numeric" min="10" max="1000" step="1" value="50" required>
+        <button class="primary" type="submit">Create table</button>
+      </div>
+    </form>
+
+    <div class="or"></div>
+
+    <form id="join">
+      <label for="code">Have a code?</label>
+      <div class="row">
+        <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letters" required>
+        <button type="submit">Join table</button>
+      </div>
+    </form>
+    <p class="error" id="error" role="alert"></p>
+  </section>
+
+  <script>
+    const error = document.getElementById('error');
+    const fail = (text) => { error.textContent = text; };
+
+    async function api(path, options) {
+      const res = await fetch(path, options);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || 'Something went wrong');
+      return body;
+    }
+
+    document.getElementById('create').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      fail('');
+      const button = event.target.querySelector('button');
+      button.disabled = true;
+      try {
+        const buyIn = Number(document.getElementById('buyin').value);
+        const room = await api('/api/rooms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game: 'blackjack-poker', settings: { buyIn } }),
+        });
+        location.href = `/${room.game}/?room=${room.code}`;
+      } catch (err) {
+        fail(err.message);
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('join').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      fail('');
+      const code = document.getElementById('code').value.trim().toUpperCase();
+      if (!/^[A-Z]{4}$/.test(code)) return fail('Codes are 4 letters.');
+      try {
+        const room = await api(`/api/rooms/${code}`);
+        location.href = `/${room.game}/?room=${room.code}`;
+      } catch (err) {
+        fail(err.message);
+      }
+    });
+  </script>
+</body>
+</html>

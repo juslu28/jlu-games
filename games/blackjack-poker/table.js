@@ -407,9 +407,13 @@ export class Table {
       if (pot.eligible.length === 1) return `${names} took ${label} (${amount}) unopposed.`;
       if (pot.allBust) return `Everyone went over ${result.limit}: ${names} split ${label} (${amount}).`;
       const hand = result.hands[pot.winners[0]];
-      const shown = `${hand.total} with ${hand.cards} cards`;
-      if (pot.winners.length > 1) return `${names} tied on ${shown} and split ${label} (${amount}).`;
-      return `${names} won ${label} (${amount}) with ${shown}.`;
+      if (pot.winners.length > 1) {
+        return `${names} tied on ${hand.total} with ${hand.cards} cards each and split ${label} (${amount}).`;
+      }
+      // Say so when the card count, not the total, decided it.
+      const onCards = pot.eligible.some((id) => id !== pot.winners[0] && !result.hands[id].bust
+        && result.hands[id].total === hand.total);
+      return `${names} won ${label} (${amount}) with ${hand.total}${onCards ? `, on more cards (${hand.cards})` : ''}.`;
     });
   }
 
@@ -447,7 +451,7 @@ export class Table {
         allIn: p.allIn && !p.folded && round.phase !== 'done',
         stayed: p.stayed,
         revealed: p.revealed,
-        bet: p.roundBet,
+        bet: round.phase === 'bet1' || round.phase === 'bet2' ? p.roundBet : 0,
         committed: p.committed,
         cards,
         // Sum of the cards this viewer can see; the full total when they can see all of them.
@@ -467,7 +471,7 @@ export class Table {
     const me = this.players.get(viewerId);
     const waiting = this.roundActive() ? pending(round) : [];
     return {
-      settings: { buyIn: this.cfg.buyIn, ante: this.cfg.ante, seats: SEATS, handSize: HAND_SIZE },
+      settings: { buyIn: this.cfg.buyIn, ante: this.cfg.ante, seats: SEATS, handSize: HAND_SIZE, turnMs: this.cfg.turnMs },
       seats,
       running: this.running,
       paused: this.paused,
