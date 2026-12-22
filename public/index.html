@@ -3,41 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1016">
-  <title>JLU Games</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='4' fill='%23f5efe2'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' text-anchor='middle' font-family='system-ui' fill='%23161b24'%3E7%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="description" content="Two original games to play with friends in the browser. No accounts, nothing to install.">
+  <title>JLU &amp; JSHI Games</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161b24'/%3E%3Crect x='6' y='6' width='13' height='18' rx='3' fill='%23f5efe2' transform='rotate(-10 12 15)'/%3E%3Ccircle cx='21' cy='20' r='7' fill='%234f9cf7' stroke='%23161b24' stroke-width='2'/%3E%3C/svg%3E">
   <style>
-    :root { --bg: #0d1016; --panel: #161b24; --line: #2a3242; --text: #e9edf4; --muted: #8d97a9; --gold: #f0b84a; --red: #ef5d62; color-scheme: dark; }
+    :root {
+      --bg: #0b0e14;
+      --panel: #141922;
+      --panel-2: #1b222e;
+      --line: #283142;
+      --text: #eef1f6;
+      --soft: #c3cbd9;
+      --muted: #8a94a7;
+      --gold: #f0b84a;
+      --blue: #5aa2ff;
+      --red: #f0595e;
+      color-scheme: dark;
+    }
     * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 8vh 16px 40px;
-      background: radial-gradient(120% 80% at 50% 0%, #182030 0%, var(--bg) 60%);
+      background:
+        radial-gradient(60% 45% at 18% 0%, rgba(28, 110, 84, 0.22), transparent 70%),
+        radial-gradient(60% 45% at 85% 4%, rgba(60, 110, 220, 0.2), transparent 70%),
+        var(--bg);
       color: var(--text);
-      font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-    h1 { margin: 0; font-size: 30px; letter-spacing: 0.01em; }
-    .sub { margin: 6px 0 30px; color: var(--muted); }
-    .card {
-      width: min(440px, 100%);
-      padding: 22px;
-      border-radius: 18px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-    }
-    .card + .card { margin-top: 16px; }
-    h2 { margin: 0 0 4px; font-size: 20px; }
-    .card p { margin: 0 0 16px; color: #c2cad8; font-size: 15px; }
-    label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+    .page { width: min(1000px, 100%); margin: 0 auto; padding: 28px 18px 48px; }
+
+    /* ------------------------------------------------------------- header */
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand svg { width: 44px; height: 44px; flex: none; }
+    .brand b { display: block; font-size: 19px; font-weight: 800; letter-spacing: 0.02em; line-height: 1.1; }
+    .brand span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.34em; color: var(--muted); }
+
+    .hero { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; margin: 44px 0 34px; }
+    .hero h1 { margin: 0; font-size: clamp(34px, 6.4vw, 56px); line-height: 1.04; font-weight: 850; letter-spacing: -0.025em; }
+    .hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--gold), #f6d489 45%, var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { margin: 14px 0 0; max-width: 480px; color: var(--soft); font-size: 17px; }
+
+    .join { width: 320px; padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+    .join label { display: block; margin-bottom: 8px; font-weight: 700; font-size: 15px; }
+    .join label small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+    #code { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 700; font-size: 18px; text-align: center; }
+    #code::placeholder { letter-spacing: 0.3em; color: #4a5468; }
+
+    /* -------------------------------------------------------------- forms */
     .row { display: flex; gap: 8px; }
-    input {
-      flex: 1;
+    input[type="text"], input[type="number"] {
+      flex: 1 1 0;
+      width: 0;
       min-width: 0;
-      height: 46px;
+      height: 48px;
       padding: 0 14px;
       border-radius: 12px;
       border: 1px solid var(--line);
@@ -45,93 +67,294 @@
       color: var(--text);
       font: inherit;
     }
-    select {
-      flex: 1;
-      height: 46px;
-      padding: 0 12px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--text);
-      font: inherit;
-    }
-    #partition button { flex: 1; }
-    #code { text-transform: uppercase; letter-spacing: 0.2em; font-weight: 650; }
-    #code::placeholder { letter-spacing: 0.08em; font-weight: 400; text-transform: none; }
     button {
-      height: 46px;
+      height: 48px;
       padding: 0 18px;
       border-radius: 12px;
       border: 1px solid var(--line);
-      background: #1d2430;
+      background: var(--panel-2);
       color: var(--text);
       font: inherit;
-      font-weight: 650;
+      font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      transition: transform 0.12s, filter 0.12s, background 0.12s;
     }
-    button.primary { background: var(--gold); border-color: var(--gold); color: #1b1405; }
-    button:disabled { opacity: 0.5; cursor: default; }
-    input:focus, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-    .or { margin: 18px 0 14px; border-top: 1px solid var(--line); }
-    .error { min-height: 20px; margin: 10px 0 0; color: var(--red); font-size: 14px; }
-    .tags { display: flex; gap: 6px; margin: 0 0 14px; }
-    .tags span { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    button.primary { background: var(--accent, var(--text)); border-color: transparent; color: #10131a; }
+    input:focus-visible, button:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--accent, var(--text)); outline-offset: 2px; }
+    .error { margin: 8px 0 0; color: var(--red); font-size: 14px; }
+    .error:empty { display: none; }
+    .field { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    /* -------------------------------------------------------------- games */
+    .section-title { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+    .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+    .games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+    .game {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 22px;
+      background: var(--panel);
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+      box-shadow: 0 24px 50px -30px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .poker { --accent: var(--gold); --wash: #123f31; }
+    .partition { --accent: var(--blue); --wash: #17254a; }
+
+    .art { position: relative; aspect-ratio: 40 / 19; background: var(--wash); }
+    .art svg { display: block; width: 100%; height: 100%; }
+    .kind {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(8, 10, 15, 0.72);
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
+    .game h2 { margin: 0; font-size: 27px; font-weight: 850; letter-spacing: -0.015em; }
+    .pitch { margin: 6px 0 14px; color: var(--soft); }
+    .facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+    .facts li { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 13%, transparent); color: color-mix(in srgb, var(--accent) 80%, #fff); font-size: 12.5px; font-weight: 650; }
+    .how { margin: 0 0 20px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+    .how li { counter-increment: step; display: flex; gap: 10px; color: var(--soft); font-size: 14.5px; line-height: 1.4; }
+    .how li::before {
+      content: counter(step);
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+    .game form { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+    .game form .row + .row { margin-top: 8px; }
+    .game form button { flex: 1; }
+
+    .seg { display: flex; flex: 1; padding: 4px; gap: 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+    .seg label { flex: 1; cursor: pointer; }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg span { display: grid; place-items: center; height: 38px; border-radius: 9px; color: var(--muted); font-weight: 700; font-size: 15px; transition: background 0.12s, color 0.12s; }
+    .seg input:checked + span { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+    .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin-top: 34px; color: var(--muted); font-size: 13.5px; }
+    .foot span { display: inline-flex; align-items: center; gap: 7px; }
+    .foot i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+
+    @media (max-width: 760px) {
+      .page { padding: 20px 16px 40px; }
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 22px; margin: 30px 0 28px; }
+      .hero p { font-size: 16px; }
+      .join { width: 100%; }
+      .games { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+      .body { padding: 18px 18px 20px; }
+      .game h2 { font-size: 25px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <h1>JLU Games</h1>
-  <p class="sub">Games to play with friends. No accounts, just a table code.</p>
+<div class="page">
+  <header class="brand">
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <rect width="44" height="44" rx="12" fill="#161b24" stroke="#283142"/>
+      <rect x="9" y="9" width="17" height="24" rx="4" fill="#f5efe2" transform="rotate(-10 17 21)"/>
+      <text x="16.5" y="26" font-size="13" font-weight="800" text-anchor="middle" font-family="system-ui, sans-serif" fill="#161b24" transform="rotate(-10 17 21)">7</text>
+      <circle cx="29" cy="28" r="9" fill="#4f9cf7" stroke="#161b24" stroke-width="2.5"/>
+      <circle cx="29" cy="28" r="4" fill="#a9cdfb"/>
+    </svg>
+    <div><b>JLU &amp; JSHI</b><span>GAMES</span></div>
+  </header>
 
-  <section class="card">
-    <h2>Blackjack Poker</h2>
-    <div class="tags"><span>2–5 players</span><span>Cards &amp; chips</span></div>
-    <p>Get as close to the round's limit as you can without going over, and bet on it like poker.</p>
-
-    <form id="create">
-      <label for="buyin">Buy-in (chips each player starts with)</label>
+  <section class="hero">
+    <div>
+      <h1>Game night,<br><em>from anywhere.</em></h1>
+      <p>Pick a game, share the four-letter code, and play from any phone or laptop. No accounts, nothing to install.</p>
+    </div>
+    <form class="join" id="join">
+      <label for="code">Got a code from a friend?<small>It works for either game.</small></label>
       <div class="row">
-        <input id="buyin" type="number" inputmode="numeric" min="10" max="1000" step="1" value="50" required>
-        <button class="primary" type="submit">Create table</button>
+        <input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" required>
+        <button class="primary" type="submit">Join</button>
       </div>
-    </form>
-
-  </section>
-
-  <section class="card">
-    <h2>Partition</h2>
-    <div class="tags"><span>2–3 players</span><span>Counters &amp; walls</span></div>
-    <p>Move your counters, build walls, and close off the biggest territory on the board.</p>
-
-    <form id="partition">
-      <label for="p-players">Players</label>
-      <div class="row">
-        <select id="p-players">
-          <option value="2">2 players</option>
-          <option value="3">3 players</option>
-        </select>
-      </div>
-      <div class="row" style="margin-top: 8px">
-        <button class="primary" type="submit" value="online">Play online</button>
-        <button type="submit" value="local">Same device</button>
-      </div>
+      <p class="error" role="alert"></p>
     </form>
   </section>
 
-  <section class="card">
-    <form id="join">
-      <label for="code">Have a code? It works for any game.</label>
-      <div class="row">
-        <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letters" required>
-        <button type="submit">Join</button>
+  <h2 class="section-title">Start a new game</h2>
+
+  <main class="games">
+    <article class="game poker">
+      <div class="art">
+        <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="felt" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1f6a55"/><stop offset="1" stop-color="#0c2f26"/></radialGradient>
+            <pattern id="weave" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#27324a"/><rect width="5" height="10" fill="#2f3c58"/></pattern>
+          </defs>
+          <rect width="400" height="190" fill="url(#felt)"/>
+          <ellipse cx="200" cy="205" rx="250" ry="70" fill="none" stroke="#c99a3b" stroke-opacity="0.35" stroke-width="2"/>
+          <!-- limit die -->
+          <g transform="translate(62 104) rotate(-8)">
+            <rect x="-24" y="-24" width="48" height="48" rx="11" fill="#11161f" stroke="#f0b84a" stroke-width="2"/>
+            <text y="9" font-size="26" font-weight="800" text-anchor="middle" font-family="system-ui, sans-serif" fill="#f0b84a">9</text>
+          </g>
+          <text x="62" y="150" font-size="10" font-weight="800" letter-spacing="2.4" text-anchor="middle" font-family="system-ui, sans-serif" fill="#f0b84a" fill-opacity="0.85">LIMIT</text>
+          <!-- three cards: two face down, one shown -->
+          <g transform="translate(200 108)">
+            <g transform="rotate(-16) translate(-52 0)">
+              <rect x="-32" y="-46" width="64" height="92" rx="9" fill="#00000055" transform="translate(3 5)"/>
+              <rect x="-32" y="-46" width="64" height="92" rx="9" fill="#f5efe2"/>
+              <rect x="-26" y="-40" width="52" height="80" rx="6" fill="url(#weave)"/>
+            </g>
+            <g transform="translate(0 -8)">
+              <rect x="-32" y="-46" width="64" height="92" rx="9" fill="#00000055" transform="translate(3 5)"/>
+              <rect x="-32" y="-46" width="64" height="92" rx="9" fill="#f5efe2"/>
+              <rect x="-26" y="-40" width="52" height="80" rx="6" fill="url(#weave)"/>
+            </g>
+            <g transform="rotate(16) translate(52 0)">
+              <rect x="-32" y="-46" width="64" height="92" rx="9" fill="#00000055" transform="translate(3 5)"/>
+              <rect x="-32" y="-46" width="64" height="92" rx="9" fill="#f5efe2"/>
+              <text y="17" font-size="48" font-weight="800" text-anchor="middle" font-family="system-ui, sans-serif" fill="#161b24">6</text>
+            </g>
+          </g>
+          <!-- chips -->
+          <g transform="translate(336 128)">
+            <g fill="#f0b84a" stroke="#8a6416" stroke-width="2">
+              <ellipse cx="0" cy="10" rx="24" ry="9"/><ellipse cx="0" cy="3" rx="24" ry="9"/><ellipse cx="0" cy="-4" rx="24" ry="9"/><ellipse cx="0" cy="-11" rx="24" ry="9"/>
+            </g>
+            <ellipse cx="0" cy="-11" rx="15" ry="5" fill="none" stroke="#8a6416" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <g fill="#f0595e" stroke="#8f2a31" stroke-width="2" transform="translate(-34 16)">
+              <ellipse cx="0" cy="4" rx="20" ry="7.5"/><ellipse cx="0" cy="-2" rx="20" ry="7.5"/>
+            </g>
+          </g>
+        </svg>
+        <span class="kind">Card game</span>
       </div>
-    </form>
-    <p class="error" id="error" role="alert"></p>
-  </section>
+      <div class="body">
+        <h2>Blackjack Poker</h2>
+        <p class="pitch">Get as close to the round's limit as you can without going over, and bet on it like poker.</p>
+        <ul class="facts"><li>2–5 players</li><li>Online</li><li>Chips &amp; bluffing</li></ul>
+        <ol class="how">
+          <li>A die sets the limit for the round, from 5 to 12.</li>
+          <li>You get three cards face down and show one.</li>
+          <li>Bet, hit or stay, then bet again. Closest to the limit takes the pot.</li>
+        </ol>
+        <form id="create">
+          <label class="field" for="buyin">Chips each player starts with</label>
+          <div class="row">
+            <input id="buyin" type="number" inputmode="numeric" min="10" max="1000" step="1" value="50" required>
+            <button class="primary" type="submit">Create table</button>
+          </div>
+          <p class="error" role="alert"></p>
+        </form>
+      </div>
+    </article>
+
+    <article class="game partition">
+      <div class="art">
+        <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="400" height="190" fill="#121a33"/>
+          <!-- board squares: 8 columns x 4 rows of 50, shifted so the edges bleed off -->
+          <g transform="translate(0 -5)">
+            <g fill="#1d2848">
+              <rect x="2" y="2" width="46" height="46" rx="6"/><rect x="52" y="2" width="46" height="46" rx="6"/><rect x="102" y="2" width="46" height="46" rx="6"/><rect x="152" y="2" width="46" height="46" rx="6"/><rect x="202" y="2" width="46" height="46" rx="6"/><rect x="252" y="2" width="46" height="46" rx="6"/><rect x="302" y="2" width="46" height="46" rx="6"/><rect x="352" y="2" width="46" height="46" rx="6"/>
+              <rect x="2" y="52" width="46" height="46" rx="6"/><rect x="52" y="52" width="46" height="46" rx="6"/><rect x="102" y="52" width="46" height="46" rx="6"/><rect x="152" y="52" width="46" height="46" rx="6"/><rect x="202" y="52" width="46" height="46" rx="6"/><rect x="252" y="52" width="46" height="46" rx="6"/><rect x="302" y="52" width="46" height="46" rx="6"/><rect x="352" y="52" width="46" height="46" rx="6"/>
+              <rect x="2" y="102" width="46" height="46" rx="6"/><rect x="52" y="102" width="46" height="46" rx="6"/><rect x="102" y="102" width="46" height="46" rx="6"/><rect x="152" y="102" width="46" height="46" rx="6"/><rect x="202" y="102" width="46" height="46" rx="6"/><rect x="252" y="102" width="46" height="46" rx="6"/><rect x="302" y="102" width="46" height="46" rx="6"/><rect x="352" y="102" width="46" height="46" rx="6"/>
+              <rect x="2" y="152" width="46" height="46" rx="6"/><rect x="52" y="152" width="46" height="46" rx="6"/><rect x="102" y="152" width="46" height="46" rx="6"/><rect x="152" y="152" width="46" height="46" rx="6"/><rect x="202" y="152" width="46" height="46" rx="6"/><rect x="252" y="152" width="46" height="46" rx="6"/><rect x="302" y="152" width="46" height="46" rx="6"/><rect x="352" y="152" width="46" height="46" rx="6"/>
+            </g>
+            <!-- claimed land -->
+            <g fill="#f0595e" fill-opacity="0.3">
+              <rect x="2" y="2" width="46" height="46" rx="6"/><rect x="52" y="2" width="46" height="46" rx="6"/><rect x="102" y="2" width="46" height="46" rx="6"/>
+              <rect x="2" y="52" width="46" height="46" rx="6"/><rect x="52" y="52" width="46" height="46" rx="6"/><rect x="102" y="52" width="46" height="46" rx="6"/>
+              <rect x="2" y="102" width="46" height="46" rx="6"/><rect x="52" y="102" width="46" height="46" rx="6"/>
+              <rect x="2" y="152" width="46" height="46" rx="6"/><rect x="52" y="152" width="46" height="46" rx="6"/>
+            </g>
+            <g fill="#4f9cf7" fill-opacity="0.3">
+              <rect x="302" y="52" width="46" height="46" rx="6"/><rect x="352" y="52" width="46" height="46" rx="6"/>
+              <rect x="302" y="102" width="46" height="46" rx="6"/><rect x="352" y="102" width="46" height="46" rx="6"/>
+              <rect x="302" y="152" width="46" height="46" rx="6"/><rect x="352" y="152" width="46" height="46" rx="6"/>
+            </g>
+            <!-- walls -->
+            <g stroke="#0a0e1c" stroke-width="13" stroke-linecap="round" fill="none">
+              <path d="M150 6v88M106 100h38M100 106v88M300 56v138M306 50h88M206 100h38"/>
+            </g>
+            <g stroke-width="7" stroke-linecap="round" fill="none">
+              <path d="M150 6v38M150 56v38M106 100h38M100 106v38M100 156v38" stroke="#f0595e"/>
+              <path d="M300 56v38M300 106v38M300 156v38M306 50h38M356 50h38" stroke="#4f9cf7"/>
+              <path d="M206 100h38" stroke="#f2c14e"/>
+            </g>
+            <!-- counters: a square and a round one per colour -->
+            <g stroke-width="3.5">
+              <rect x="59" y="59" width="32" height="32" rx="8" fill="#f0595e" stroke="#a8323a"/>
+              <rect x="67" y="67" width="16" height="16" rx="4" fill="#f7a3a6" stroke="none"/>
+              <circle cx="25" cy="125" r="16" fill="#f0595e" stroke="#a8323a"/>
+              <circle cx="25" cy="125" r="7" fill="#f7a3a6" stroke="none"/>
+              <rect x="359" y="109" width="32" height="32" rx="8" fill="#4f9cf7" stroke="#2560b3"/>
+              <rect x="367" y="117" width="16" height="16" rx="4" fill="#a9cdfb" stroke="none"/>
+              <circle cx="325" cy="75" r="16" fill="#4f9cf7" stroke="#2560b3"/>
+              <circle cx="325" cy="75" r="7" fill="#a9cdfb" stroke="none"/>
+              <circle cx="225" cy="125" r="16" fill="#f2c14e" stroke="#a97c17"/>
+              <circle cx="225" cy="125" r="7" fill="#f9e0a4" stroke="none"/>
+              <rect x="159" y="9" width="32" height="32" rx="8" fill="#f2c14e" stroke="#a97c17"/>
+              <rect x="167" y="17" width="16" height="16" rx="4" fill="#f9e0a4" stroke="none"/>
+            </g>
+          </g>
+        </svg>
+        <span class="kind">Board game</span>
+      </div>
+      <div class="body">
+        <h2>Partition</h2>
+        <p class="pitch">Move your counters, build walls, and close off the biggest territory on the board.</p>
+        <ul class="facts"><li>2–3 players</li><li>Online or one device</li><li>Pure strategy</li></ul>
+        <ol class="how">
+          <li>Move one of your counters across the 7×7 grid.</li>
+          <li>Build a wall on one side of the square it lands on.</li>
+          <li>Once everyone is walled apart, the largest territory wins.</li>
+        </ol>
+        <form id="partition">
+          <span class="field" id="p-label">Players</span>
+          <div class="row">
+            <div class="seg" role="radiogroup" aria-labelledby="p-label">
+              <label><input type="radio" name="players" value="2" checked><span>2 players</span></label>
+              <label><input type="radio" name="players" value="3"><span>3 players</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <button class="primary" type="submit" value="online">Play online</button>
+            <button type="submit" value="local">Same device</button>
+          </div>
+          <p class="error" role="alert"></p>
+        </form>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <span><i></i>No accounts</span>
+    <span><i></i>Nothing to install</span>
+    <span><i></i>Works on phones</span>
+  </footer>
+</div>
 
   <script>
-    const error = document.getElementById('error');
-    const fail = (text) => { error.textContent = text; };
+    // Each form shows its own error right under its buttons.
+    const fail = (form, text) => { form.querySelector('.error').textContent = text; };
 
     async function api(path, options) {
       const res = await fetch(path, options);
@@ -140,53 +363,52 @@
       return body;
     }
 
-    document.getElementById('create').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      fail('');
-      const button = event.target.querySelector('button');
-      button.disabled = true;
-      try {
-        const buyIn = Number(document.getElementById('buyin').value);
-        const room = await api('/api/rooms', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ game: 'blackjack-poker', settings: { buyIn } }),
-        });
-        location.href = `/${room.game}/?room=${room.code}`;
-      } catch (err) {
-        fail(err.message);
-        button.disabled = false;
-      }
+    /** Runs one form action with its buttons disabled, so a double tap cannot create two tables. */
+    function onSubmit(id, action) {
+      const form = document.getElementById(id);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        fail(form, '');
+        const buttons = [...form.querySelectorAll('button')];
+        buttons.forEach((b) => { b.disabled = true; });
+        try {
+          await action(event);
+        } catch (err) {
+          fail(form, err.message);
+        }
+        buttons.forEach((b) => { b.disabled = false; });
+      });
+    }
+
+    const createRoom = (game, settings) => api('/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game, settings }),
     });
 
-    document.getElementById('partition').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      fail('');
+    onSubmit('create', async () => {
+      const buyIn = Number(document.getElementById('buyin').value);
+      const room = await createRoom('blackjack-poker', { buyIn });
+      location.href = `/${room.game}/?room=${room.code}`;
+    });
+
+    onSubmit('partition', async (event) => {
       const mode = event.submitter && event.submitter.value === 'local' ? 'local' : 'online';
-      const players = Number(document.getElementById('p-players').value);
-      try {
-        const room = await api('/api/rooms', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ game: 'partition', settings: { mode, players } }),
-        });
-        location.href = `/${room.game}/?room=${room.code}${mode === 'local' ? '&local=1' : ''}`;
-      } catch (err) {
-        fail(err.message);
-      }
+      const players = Number(new FormData(event.target).get('players'));
+      const room = await createRoom('partition', { mode, players });
+      location.href = `/${room.game}/?room=${room.code}${mode === 'local' ? '&local=1' : ''}`;
     });
 
-        document.getElementById('join').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      fail('');
+    onSubmit('join', async () => {
       const code = document.getElementById('code').value.trim().toUpperCase();
-      if (!/^[A-Z]{4}$/.test(code)) return fail('Codes are 4 letters.');
-      try {
-        const room = await api(`/api/rooms/${code}`);
-        location.href = `/${room.game}/?room=${room.code}`;
-      } catch (err) {
-        fail(err.message);
-      }
+      if (!/^[A-Z]{4}$/.test(code)) throw new Error('Codes are 4 letters.');
+      const room = await api(`/api/rooms/${code}`);
+      location.href = `/${room.game}/?room=${room.code}`;
+    });
+
+    // Coming back with the browser's Back button should not leave the buttons disabled.
+    window.addEventListener('pageshow', () => {
+      document.querySelectorAll('button').forEach((b) => { b.disabled = false; });
     });
   </script>
 </body>
