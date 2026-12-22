@@ -55,7 +55,12 @@ export function createServer() {
 
   function broadcast(room) {
     for (const [ws, playerId] of room.sockets) {
-      send(ws, { t: 'state', code: room.code, game: room.game, ...room.table.view(playerId) });
+      // One bad view must never stop the others, or take the server down from a timer.
+      try {
+        send(ws, { t: 'state', code: room.code, game: room.game, ...room.table.view(playerId) });
+      } catch (err) {
+        console.error('broadcast failed', err);
+      }
     }
   }
 
@@ -82,7 +87,7 @@ export function createServer() {
       if (url.pathname === '/health') return json(res, 200, { ok: true });
       if (url.pathname === '/api/rooms' && req.method === 'POST') {
         const body = await readJson(req);
-        const room = createRoom(String(body.game || ''), body.settings);
+        const room = createRoom(typeof body.game === 'string' ? body.game : '', body.settings);
         return json(res, 201, { code: room.code, game: room.game });
       }
       const lookup = url.pathname.match(/^\/api\/rooms\/([A-Za-z]{1,8})$/);
@@ -155,7 +160,7 @@ export function createServer() {
       recent = 0;
     }, 1000);
 
-    ws.on('message', (raw) => {
+    const onMessage = (raw) => {
       if (++recent > 40) return ws.close(1008, 'Too many messages');
       let msg;
       try {
@@ -168,7 +173,7 @@ export function createServer() {
 
       if (msg.t === 'join') {
         if (room) return;
-        const found = rooms.get(String(msg.code || '').toUpperCase());
+        const found = rooms.get(typeof msg.code === 'string' ? msg.code.toUpperCase() : '');
         if (!found) return send(ws, { t: 'error', fatal: true, message: 'That table no longer exists.' });
         const token = typeof msg.token === 'string' ? msg.token : '';
         if (token.length < 8 || token.length > 80) return send(ws, { t: 'error', fatal: true, message: 'Bad session' });
@@ -201,6 +206,16 @@ export function createServer() {
           send(ws, { t: 'error', message: 'Something went wrong' });
         }
       }
+    };
+
+    // Nothing a client sends may throw out of here: an uncaught error would end every game.
+    ws.on('message', (raw) => {
+      try {
+        onMessage(raw);
+      } catch (err) {
+        console.error('message failed', err);
+        send(ws, { t: 'error', message: 'Something went wrong' });
+      }
     });
 
     ws.on('close', () => {
@@ -208,8 +223,12 @@ export function createServer() {
       if (!room) return;
       room.sockets.delete(ws);
       if (room.sockets.size === 0) room.emptySince = Date.now();
-      // Only mark them disconnected when their last tab closes.
-      if (![...room.sockets.values()].includes(playerId)) room.table.setConnected(playerId, false);
+      try {
+        // Only mark them disconnected when their last tab closes.
+        if (![...room.sockets.values()].includes(playerId)) room.table.setConnected(playerId, false);
+      } catch (err) {
+        console.error('disconnect failed', err);
+      }
     });
     ws.on('error', () => {});
   });

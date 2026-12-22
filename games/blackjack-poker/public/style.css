@@ -32,7 +32,7 @@ body {
   overscroll-behavior: none;
 }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .muted { color: var(--muted); }
@@ -97,6 +97,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 .center {
   position: absolute;
+  z-index: 2; /* the result must stay readable over long hands */
   left: 50%;
   top: 45%;
   width: min(54%, 440px);
@@ -241,6 +242,7 @@ button.seat.empty:hover { border-color: var(--gold); background: rgba(240, 184, 
 }
 .hand.many .card { justify-content: flex-start; padding-left: calc(var(--cw) * 0.14); font-size: calc(var(--cw) * 0.48); }
 .hand.many .card:last-child { justify-content: center; padding-left: 0; }
+.hand.second { margin-top: calc(var(--cw) * -0.3); }
 
 .card {
   position: relative;
@@ -494,9 +496,10 @@ dialog input:focus, .btn:focus-visible, .card.pick:focus-visible, button:focus-v
   .phase { font-size: 12px; }
   .result { padding: 6px 8px; }
   .result p { font-size: 13px; }
-  :root { --cw: 27px; --hw: 108px; }
+  /* Cards shrink on short screens (small phones, or a browser with its bars showing). */
+  :root { --cw: clamp(20px, 3.3vh, 27px); --hw: 108px; }
   .seat { width: 112px; gap: 4px; }
-  .seat.me { --cw: 48px; --hw: min(88vw, 330px); width: 100%; }
+  .seat.me { --cw: clamp(32px, 5.8vh, 48px); --hw: min(88vw, 330px); width: 100%; }
   .plate { min-width: 92px; max-width: 112px; padding: 4px 8px 5px; }
   .name { font-size: 13px; }
   .pos-0 { --y: 85%; }
@@ -508,13 +511,40 @@ dialog input:focus, .btn:focus-visible, .card.pick:focus-visible, button:focus-v
 }
 
 /* Short landscape screens (phones on their side). */
-@media (max-height: 520px) and (min-width: 721px) {
-  :root { --cw: 26px; }
-  .seat.me { --cw: 40px; --hw: 260px; }
-  .ticker { display: none; }
-  .actions { min-height: 0; padding-top: 6px; gap: 6px; flex-direction: row; flex-wrap: wrap; }
-  .btn { min-height: 40px; }
-  .meter b { font-size: 22px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --cw: 20px; --hw: 120px; }
+  .bar { padding-top: 3px; padding-bottom: 3px; }
+  .bar h1 { display: none; }
+  .ticker { height: 20px; padding-top: 1px; font-size: 12px; }
+  #stage { padding: 0 8px 2px; }
+  .felt { inset: 16% 8% 14%; border-radius: 999px; border-width: 6px; }
+  .seat { width: 130px; gap: 2px; }
+  .seat.me { --cw: 30px; --hw: 240px; width: 260px; }
+  .plate { min-width: 92px; padding: 2px 10px 3px; }
+  .name, .stack { font-size: 12px; }
+  .notes { font-size: 11px; min-height: 16px; }
+  .pos-0 { --x: 50%; --y: 76%; }
+  .pos-1 { --x: 8%; --y: 60%; }
+  .pos-2 { --x: 26%; --y: 21%; }
+  .pos-3 { --x: 74%; --y: 21%; }
+  .pos-4 { --x: 92%; --y: 60%; }
+  .center { top: 36%; width: 34%; }
+  .meters { gap: 6px; }
+  .meter { min-width: 50px; padding: 2px 8px 3px; border-radius: 10px; }
+  .meter small { font-size: 8px; }
+  .meter b { font-size: 18px; }
+  .phase { margin-top: 2px; font-size: 11px; }
+  .result { margin-top: 3px; padding: 3px 8px; }
+  .result p { font-size: 12px; }
+  .seat.empty { width: 92px; height: 40px; }
+  .actions { min-height: 0; padding-top: 5px; padding-bottom: 5px; gap: 6px 10px; flex-direction: row; flex-wrap: wrap; }
+  .hint { font-size: 13px; }
+  .row { width: auto; }
+  .raise { width: min(46%, 380px); }
+  .btn { min-height: 36px; flex: none; }
+  .btn.small { min-height: 36px; }
+  .presets button, .step { height: 30px; }
+  .toast { bottom: 70px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

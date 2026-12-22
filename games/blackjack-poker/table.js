@@ -31,6 +31,7 @@ const DEFAULTS = {
   extraMs: 15_000, // "+15s", once per player per round
   awayMs: 1_500, // a disconnected player who already timed out is moved along quickly
   idleMs: 8_000, // a connected player who already timed out this round gets a short clock
+  offlineMs: 3 * 60_000, // a seat whose player stays disconnected this long is freed
   showdownMs: 9_000, // pause on the result before the next deal
   foldMs: 4_500, // shorter pause when the round ended by folds
   resumeMs: 3_000, // pause before dealing once enough players are ready again
@@ -91,6 +92,7 @@ export class Table {
         away: false, // timed out while disconnected; skipped until they return
         idle: false, // timed out while connected; sits out until they act or say they are back
         lastStack: 0, // what they left the table with, so they cannot return with less
+        goneTimer: null, // frees their seat if they stay disconnected
         sittingOut: false,
         leaving: false, // stood up mid-round; unseated when the round ends
         usedExtra: false,
@@ -100,6 +102,7 @@ export class Table {
     pl.name = name;
     pl.connected = true;
     pl.away = false;
+    clearTimeout(pl.goneTimer);
     this.arm(); // back in time for their own turn: give them a full clock
     this.kick();
   }
@@ -109,8 +112,39 @@ export class Table {
     if (!pl) return;
     pl.connected = connected;
     if (connected) pl.away = false;
+    clearTimeout(pl.goneTimer);
+    if (!connected) pl.goneTimer = this.later(() => this.freeSeatIfGone(pl), this.cfg.offlineMs);
     this.arm(); // a now-absent pending player may be on the short timer
     this.kick();
+  }
+
+  /**
+   * Someone who lost their connection for good (new phone, cleared browser data)
+   * must not hold a seat forever. Their chips are cashed out to the ledger.
+   */
+  freeSeatIfGone(pl) {
+    if (pl.connected || pl.seat === null) return;
+    if (this.inActiveRound(pl.id)) {
+      // The turn clock is already folding them; check again once the round is over.
+      pl.goneTimer = this.later(() => this.freeSeatIfGone(pl), 15_000);
+      return;
+    }
+    this.unseat(pl);
+    this.kick();
+  }
+
+  /** setTimeout whose callback can never throw into the event loop (that would end every game). */
+  later(fn, ms) {
+    const timer = setTimeout(() => {
+      if (this.destroyed) return;
+      try {
+        fn();
+      } catch (err) {
+        console.error('table timer failed', err);
+      }
+    }, ms);
+    timer.unref?.(); // a table's clocks alone should not keep the server process running
+    return timer;
   }
 
   /** Handle a message from a player. Throws RuleError with a player-facing message. */
@@ -267,7 +301,7 @@ export class Table {
     const showFor = this.round?.result?.type === 'fold' ? this.cfg.foldMs : this.cfg.showdownMs;
     const wait = Math.max(delay, this.roundEndedAt + showFor - Date.now());
     this.nextAt = Date.now() + wait;
-    this.nextTimer = setTimeout(() => {
+    this.nextTimer = this.later(() => {
       this.nextTimer = null;
       this.nextAt = null;
       this.startRound();
@@ -307,7 +341,7 @@ export class Table {
     pl.usedExtra = true;
     this.deadline += this.cfg.extraMs;
     clearTimeout(this.turnTimer);
-    this.turnTimer = setTimeout(() => this.onTimeout(), Math.max(0, this.deadline - Date.now()));
+    this.turnTimer = this.later(() => this.onTimeout(), Math.max(0, this.deadline - Date.now()));
     this.say(`${pl.name} took 15 more seconds.`);
     this.notify();
   }
@@ -355,7 +389,7 @@ export class Table {
     clearTimeout(this.turnTimer);
     const ms = { away: this.cfg.awayMs, idle: this.cfg.idleMs, full: this.cfg.turnMs }[pace];
     this.deadline = Date.now() + ms;
-    this.turnTimer = setTimeout(() => this.onTimeout(), ms);
+    this.turnTimer = this.later(() => this.onTimeout(), ms);
   }
 
   onTimeout() {
@@ -377,8 +411,10 @@ export class Table {
   }
 
   destroy() {
+    this.destroyed = true;
     clearTimeout(this.turnTimer);
     clearTimeout(this.nextTimer);
+    for (const pl of this.players.values()) clearTimeout(pl.goneTimer);
   }
 
   // ------------------------------------------------------------------ log
@@ -516,6 +552,7 @@ export class Table {
         chips: me.chips,
         sittingOut: me.sittingOut,
         leaving: me.leaving,
+        sitWith: Math.max(this.cfg.buyIn, me.lastStack), // chips they would sit down with
         legal: this.roundActive() ? legalActions(round, me.id) : null,
         canExtend: waiting.includes(me.id) && !me.usedExtra,
         canRebuy: me.seat !== null && me.chips === 0 && !me.leaving && !this.inActiveRound(me.id),

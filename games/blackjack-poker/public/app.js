@@ -60,6 +60,9 @@
   let wasMyTurn = false;
   let drawerTab = null;
   let seenRound = 0;
+  let lastMessageAt = 0; // local clock time anything last arrived from the server
+  let shownActions = ''; // the action bar's current markup
+  let actionsChangedAt = 0; // when a server update last changed the buttons
   const seenCards = new Set(); // cards already drawn on screen, so only new ones animate
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,25 +78,56 @@
     retryTimer = null;
     if (closedForGood) return;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}/ws`);
-    ws.onopen = () => {
+    const socket = new WebSocket(`${proto}://${location.host}/ws`);
+    ws = socket;
+    lastMessageAt = performance.now();
+    socket.onopen = () => {
       retry = 0;
-      ws.send(JSON.stringify({ t: 'join', code: CODE, token, name: myName }));
+      socket.send(JSON.stringify({ t: 'join', code: CODE, token, name: myName }));
     };
-    ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (socket !== ws) return;
+      lastMessageAt = performance.now();
       let msg;
       try { msg = JSON.parse(event.data); } catch { return; }
       if (msg.t === 'state') onState(msg);
       else if (msg.t === 'joined') showBanner(null);
       else if (msg.t === 'error') onError(msg);
     };
-    ws.onclose = () => {
-      if (closedForGood) return;
+    socket.onclose = () => {
+      if (closedForGood || socket !== ws) return;
       showBanner('Reconnecting…');
       retry = Math.min(retry + 1, 6);
       retryTimer = setTimeout(connect, 400 * retry);
     };
   }
+
+  /** Drop a socket that has gone quiet (it may never report closing) and open a new one. */
+  function reconnectNow() {
+    if (closedForGood) return;
+    const old = ws;
+    ws = null;
+    if (old) {
+      try { old.close(); } catch { /* already gone */ }
+    }
+    busy = false;
+    showBanner('Reconnecting…');
+    connect();
+  }
+
+  // A phone that sleeps or changes network can leave a socket that looks open but is
+  // dead. Ping while the page is visible and reconnect if the server goes silent.
+  const PING_EVERY = 12000;
+  function checkAlive() {
+    if (document.hidden || closedForGood || retryTimer || !ws) return;
+    if (ws.readyState === WebSocket.OPEN) {
+      if (performance.now() - lastMessageAt > PING_EVERY * 2 + 2000) return reconnectNow();
+      ws.send(JSON.stringify({ t: 'ping' }));
+    } else if (ws.readyState === WebSocket.CONNECTING && performance.now() - lastMessageAt > 15000) {
+      reconnectNow();
+    }
+  }
+  setInterval(checkAlive, PING_EVERY);
 
   function send(msg) {
     if (!ws || ws.readyState !== WebSocket.OPEN) {
@@ -151,7 +185,7 @@
   function render() {
     renderSeats();
     renderCenter();
-    renderActions();
+    renderActions(true);
     renderTicker();
     if (drawerTab) renderDrawer();
     if (!el.menu.hidden) renderMenu();
@@ -208,8 +242,17 @@
     let tag = '';
     if (seat.inRound) {
       const pickable = mine && active && round.phase === 'reveal' && !seat.revealed && !seat.folded;
-      const many = seat.cards.length > (mine ? 6 : 4) ? ' many' : '';
-      hand = `<div class="hand${many}" style="--n:${seat.cards.length}">${seat.cards.map((c, i) => cardHtml(c, seat, i, mine, pickable)).join('')}</div>`;
+      const cards = seat.cards.map((c, i) => cardHtml(c, seat, i, mine, pickable));
+      const count = cards.length;
+      if (!mine && count > 6) {
+        // A long hand at a small seat goes on two rows so every value stays readable.
+        const half = Math.ceil(count / 2);
+        hand = `<div class="hand many" style="--n:${half}">${cards.slice(0, half).join('')}</div>
+          <div class="hand many second" style="--n:${count - half}">${cards.slice(half).join('')}</div>`;
+      } else {
+        const many = count > (mine ? 6 : 4) ? ' many' : '';
+        hand = `<div class="hand${many}" style="--n:${count}">${cards.join('')}</div>`;
+      }
 
       if (seat.total !== null) tally = `<span class="tally">${mine && active ? 'Total ' : ''}<b>${cardLabel(seat.total)}</b></span>`;
       else if (seat.cards.some((c) => c.value !== null)) tally = `<span class="tally">Shows <b>${cardLabel(seat.seen)}</b></span>`;
@@ -289,10 +332,18 @@
     return seat ? seat.name : 'someone';
   }
 
-  function renderActions() {
-    el.actions.innerHTML = actionsHtml();
-    const range = $('raise-range');
-    if (range) updateRaise();
+  /**
+   * Redraw the action bar only when it actually changed, so a table update does not
+   * interrupt a slider drag, and remember when the buttons moved under the player.
+   */
+  function renderActions(fromServer) {
+    const html = actionsHtml();
+    if (html !== shownActions) {
+      shownActions = html;
+      el.actions.innerHTML = html;
+      if (fromServer) actionsChangedAt = performance.now();
+    }
+    updateRaise();
   }
 
   function actionsHtml() {
@@ -306,12 +357,13 @@
     if (you.seat === null) {
       const open = view.seats.some((s) => !s);
       return `<p class="hint">${open
-        ? `Tap an open seat to join. You start with ${chips(view.settings.buyIn)}.`
+        ? `Tap an open seat to join. You start with ${chips(you.sitWith)}.`
         : 'The table is full. You are watching.'}</p>`;
     }
 
     const seat = mySeat();
-    const extend = you.canExtend ? `<button class="btn ghost small" data-cmd="time"${off}>+15s</button>` : '';
+    // Stays in place (disabled) once used, so the other buttons never shift under a finger.
+    const extend = `<button class="btn ghost small" data-cmd="time"${you.canExtend && !busy ? '' : ' disabled'}>+15s</button>`;
     const clock = '<span class="secs" data-secs></span>';
 
     if (active && you.legal) {
@@ -345,7 +397,7 @@
         raiseTo = clamp(raiseTo, min, max);
         raise = `<div class="raise">
             <button class="step" data-step="-1" aria-label="Less">−</button>
-            <input id="raise-range" type="range" min="${min}" max="${max}" step="1" value="${raiseTo}" aria-label="${legal.isBet ? 'Bet' : 'Raise to'}">
+            <input id="raise-range" type="range" min="${min}" max="${max}" step="1" aria-label="${legal.isBet ? 'Bet' : 'Raise to'}">
             <button class="step" data-step="1" aria-label="More">+</button>
             <div class="presets">
               <button data-preset="half">½ pot</button>
@@ -371,6 +423,10 @@
         ? 'Waiting for the others to choose a card…'
         : `Waiting for ${esc(who[0] || 'the next player')}…`;
       if (!seat.inRound) {
+        if (you.canRebuy) {
+          return `<p class="hint">You are out of chips. Buy in now to be dealt in next round.</p>
+            <div class="row"><button class="btn primary wide" data-cmd="rebuy"${off}>Buy in again (${view.settings.buyIn})</button></div>`;
+        }
         if (you.sittingOut) return `<p class="hint">You are sitting out.</p><div class="row"><button class="btn primary" data-cmd="back"${off}>Deal me in</button></div>`;
         return `<p class="hint">You will be dealt in next round. ${waitingFor}</p>`;
       }
@@ -571,6 +627,8 @@
       return;
     }
     const d = target.dataset;
+    // Just after the buttons change, a second tap meant for the old button is ignored.
+    if (target.closest('#actions') && (d.act || d.cmd) && performance.now() - actionsChangedAt < 450) return;
 
     if (d.sit !== undefined) return void send({ t: 'sit', seat: Number(d.sit) });
     if (d.pick !== undefined) {
@@ -659,7 +717,7 @@
     save('name', name);
     el.nameDialog.close();
     if (!ws) connect();
-    else if (changed || !view) ws.close(); // reconnects and rejoins under the new name
+    else if (changed || !view) reconnectNow(); // rejoins under the new name
   });
   el.nameDialog.addEventListener('cancel', (event) => {
     if (!myName) event.preventDefault(); // a name is required to join
@@ -667,7 +725,18 @@
 
   // Phones suspend sockets in the background; reconnect as soon as the tab is back.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && retryTimer) connect();
+    if (document.hidden) return;
+    if (retryTimer) return connect();
+    // Ask the server for a sign of life; if none comes back quickly, start over.
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      const asked = performance.now();
+      ws.send(JSON.stringify({ t: 'ping' }));
+      setTimeout(() => {
+        if (lastMessageAt < asked && !document.hidden) reconnectNow();
+      }, 4000);
+    } else if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+      reconnectNow();
+    }
   });
 
   renderActions();

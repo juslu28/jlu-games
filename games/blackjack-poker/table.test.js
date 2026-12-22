@@ -322,3 +322,35 @@ test('leaving and coming back does not shrink or reset a winning stack', (t) => 
   assert.equal(view.ledger.reduce((s, l) => s + l.net, 0), 0);
   assert.deepEqual(view.ledger.map((l) => l.net), [15, -15]);
 });
+
+test('a seat whose player stays disconnected is freed and their chips cashed out', async (t) => {
+  const table = setup(['ann', 'bob', 'cat'], { offlineMs: 40 }, t);
+  table.setConnected('cat', false);
+  table.setConnected('bob', false);
+  table.join('bob', 'bob'); // bob comes straight back
+  await sleep(70);
+  const view = table.view('ann');
+  assert.equal(view.seats[2], null);
+  assert.equal(view.seats[1].id, 'bob');
+  const cat = view.ledger.find((l) => l.name === 'cat');
+  assert.deepEqual([cat.seated, cat.cashedOut, cat.net], [false, 20, 0]);
+  // If they do come back later, they sit down with what they left with.
+  table.join('cat', 'cat');
+  assert.equal(table.view('cat').you.sitWith, 20);
+});
+
+test('a busted player can buy back in while the next round is being played', async (t) => {
+  const table = setup(['ann', 'bob', 'cat'], {}, t);
+  table.handle('ann', { t: 'start' });
+  passRound(table);
+  table.players.get('ann').chips += table.players.get('cat').chips;
+  table.players.get('cat').chips = 0;
+  await sleep(80); // round 2 starts without cat
+  assert.equal(table.view('ann').round.no, 2);
+  assert.equal(table.view('cat').you.canRebuy, true);
+  table.handle('cat', { t: 'rebuy' });
+  assert.equal(table.view('cat').seats[2].chips, 20);
+  passRound(table);
+  await sleep(80);
+  assert.equal(table.view('cat').seats[2].inRound, true);
+});

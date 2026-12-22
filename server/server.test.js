@@ -113,3 +113,28 @@ test('two players create a table, join, sit and start; hidden cards stay hidden'
   assert.equal(state.you.seat, 0);
   assert.deepEqual(state.seats[0].cards.map((c) => c.value), before);
 });
+
+test('malformed messages never take the server down', async (t) => {
+  const { base, client } = await boot(t);
+  const created = await (await post(`${base}/api/rooms`, { game: 'blackjack-poker' })).json();
+  const bad = await client();
+  const frames = [
+    '{"t":"join","code":{"toString":1},"token":"aaaaaaaaaaaa","name":"x"}',
+    '{"t":"join","code":[{"valueOf":0,"toString":0}],"token":"aaaaaaaaaaaa","name":"x"}',
+    `{"t":"join","code":"${created.code}","token":{"length":20},"name":"x"}`,
+    `{"t":"join","code":"${created.code}","token":"aaaaaaaaaaaa","name":{"toString":1}}`,
+    'null', '[]', '"join"', '{"t":{"toString":1}}', '{"__proto__":{"t":"join"}}', 'not json',
+  ];
+  for (const frame of frames) bad.ws.send(frame);
+  bad.send({ t: 'join', code: created.code, token: 'token-bad-1234', name: 'Mallory' });
+  await bad.next((m) => m.t === 'joined');
+  for (const msg of [
+    { t: 'sit', seat: { valueOf: 1 } }, { t: 'sit', seat: 1e99 }, { t: 'sit', seat: '0' }, { t: 'act', action: 7 },
+    { t: 'act', action: { type: { toString: 1 } } }, { t: 'sitout', value: {} }, { t: 'constructor' }, { t: '__proto__' },
+  ]) bad.send(msg);
+  bad.send({ t: 'ping' });
+  await bad.next((m) => m.t === 'pong');
+  assert.equal((await fetch(`${base}/health`)).status, 200);
+  assert.equal((await post(`${base}/api/rooms`, { game: { toString: 1 } })).status, 400);
+  assert.equal((await fetch(`${base}/api/rooms/${created.code}`)).status, 200);
+});
