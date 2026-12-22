@@ -4,7 +4,8 @@
 // (uniform integer in [0, n)) so rounds are reproducible in tests.
 //
 // One round:
-//   ante -> roll the limit -> deal 3 face down -> everyone reveals one card
+//   ante -> roll the limit -> deal 3 face down -> everyone picks one card to
+//   reveal (all turned over together)
 //   -> betting -> hit/stay (hit cards are face up) -> betting -> showdown.
 //
 // `players` is always in turn order: index 0 is the round's first player.
@@ -43,6 +44,7 @@ export function newRound({ players, randInt, ante = 1 }) {
   if (players.length < 2) throw new RuleError('Need at least 2 players');
   if (players.length > MAX_PLAYERS) throw new RuleError(`At most ${MAX_PLAYERS} players`);
   if (new Set(players.map((p) => p.id)).size !== players.length) throw new RuleError('Duplicate player');
+  if (!Number.isInteger(ante) || ante < 1) throw new RuleError('The ante must be a whole number of chips');
   for (const p of players) {
     if (!Number.isInteger(p.chips) || p.chips < 1) throw new RuleError('Every player needs at least 1 chip');
   }
@@ -69,7 +71,8 @@ export function newRound({ players, randInt, ante = 1 }) {
       allIn: false,
       stayed: false,
       acted: false,
-      revealed: false,
+      revealed: false, // has chosen which card to show
+      pick: null, // index of that card; turned face up once everyone has chosen
     })),
   };
 
@@ -176,9 +179,9 @@ export function act(state, id, action) {
     if (pl.revealed) throw new RuleError('You already revealed a card');
     const k = action.index;
     if (!Number.isInteger(k) || k < 0 || k >= HAND_SIZE) throw new RuleError('Pick one of your three cards');
-    pl.hand[k].up = true;
+    // Kept face down until everyone has chosen, so nobody picks with extra information.
+    pl.pick = k;
     pl.revealed = true;
-    state.events.push({ type: 'reveal', id, value: pl.hand[k].value });
     state.seq++;
     settle(state, 0);
     return;
@@ -263,9 +266,18 @@ export function forceFold(state, id) {
 
 /** After any move: find who is next, or advance the phase. `from` is where to start looking. */
 function settle(state, from) {
-  if (livePlayers(state).length === 1) return finishByFold(state);
+  if (livePlayers(state).length === 1) {
+    if (isBetting(state)) returnUncalled(state);
+    return finishByFold(state);
+  }
   if (state.phase === 'reveal') {
-    if (livePlayers(state).every((pl) => pl.revealed)) startBetting(state, 'bet1');
+    if (livePlayers(state).every((pl) => pl.revealed)) {
+      for (const pl of livePlayers(state)) {
+        pl.hand[pl.pick].up = true;
+        state.events.push({ type: 'reveal', id: pl.id, value: pl.hand[pl.pick].value });
+      }
+      startBetting(state, 'bet1');
+    }
   } else if (state.phase === 'hit') {
     state.turn = nextHitter(state, from);
     if (state.turn === null) startBetting(state, 'bet2');
@@ -299,8 +311,11 @@ function startHits(state) {
 function nextBettor(state, from) {
   const n = state.players.length;
   const able = state.players.filter(canBet);
-  // Nobody left to bet against: one player (or none) has chips and owes nothing.
-  if (able.length <= 1 && able.every((pl) => pl.roundBet >= state.currentBet)) return null;
+  // Nobody left to bet against: at most one player has chips, and they have matched
+  // every bet still in play. (A bet from a player who has since left is not in play;
+  // its unmatched part goes back to them when the round closes.)
+  const toMatch = Math.max(...livePlayers(state).map((pl) => pl.roundBet));
+  if (able.length <= 1 && able.every((pl) => pl.roundBet >= toMatch)) return null;
   for (let k = 0; k < n; k++) {
     const i = (from + k) % n;
     const pl = state.players[i];
@@ -354,7 +369,8 @@ export function compareStandings(a, b) {
 /**
  * Split what everyone put in into a main pot and side pots.
  * `players` is [{ id, committed, folded }]. Returns [{ amount, eligible: [id] }],
- * main pot first. Folded players' chips stay in the pots they reached.
+ * main pot first. Folded players' chips stay in the pots they reached. Nobody
+ * who folded may have more in than the biggest remaining stake (see returnStranded).
  */
 export function buildPots(players) {
   const live = players.filter((p) => !p.folded);
@@ -367,21 +383,34 @@ export function buildPots(players) {
     pots.push({ amount, eligible: live.filter((p) => p.committed >= level).map((p) => p.id) });
     prev = level;
   }
-  // Chips folded players put in above every remaining stake go to the last pot.
-  const stranded = players.reduce((sum, p) => sum + Math.max(0, p.committed - prev), 0);
-  if (stranded > 0) pots[pots.length - 1].amount += stranded;
   return pots;
+}
+
+/**
+ * Chips a player who left put in above every remaining stake were never matched
+ * by anyone still in the round, so they go back rather than into a pot.
+ */
+function returnStranded(state) {
+  const top = Math.max(...livePlayers(state).map((pl) => pl.committed));
+  for (const pl of state.players) {
+    const extra = pl.committed - top;
+    if (extra <= 0) continue;
+    pl.committed -= extra;
+    pl.chips += extra;
+    state.events.push({ type: 'refund', id: pl.id, amount: extra });
+  }
 }
 
 function showdown(state) {
   const live = livePlayers(state);
   for (const pl of live) for (const card of pl.hand) card.up = true;
 
-  const hands = {};
+  const hands = Object.create(null);
   for (const pl of live) hands[pl.id] = standing(pl, state.limit);
 
+  returnStranded(state);
   const pots = buildPots(state.players);
-  const payouts = {};
+  const payouts = Object.create(null);
   const add = (id, amount) => {
     payouts[id] = (payouts[id] || 0) + amount;
   };
@@ -408,12 +437,14 @@ function showdown(state) {
 
 function finishByFold(state) {
   const winner = livePlayers(state)[0];
-  finish(state, { type: 'fold', limit: state.limit, winner: winner.id, payouts: { [winner.id]: potTotal(state) } });
+  const payouts = Object.create(null);
+  payouts[winner.id] = potTotal(state);
+  finish(state, { type: 'fold', limit: state.limit, winner: winner.id, payouts });
 }
 
 function finish(state, result) {
   result.pot = potTotal(state);
-  result.net = {};
+  result.net = Object.create(null);
   for (const pl of state.players) {
     const won = result.payouts[pl.id] || 0;
     pl.chips += won;

@@ -451,6 +451,8 @@ export class Table {
         allIn: p.allIn && !p.folded && round.phase !== 'done',
         stayed: p.stayed,
         revealed: p.revealed,
+        // Which card you chose to show, while the table waits for everyone else.
+        pick: id === viewerId && round.phase === 'reveal' && p.pick !== null ? p.pick : undefined,
         bet: round.phase === 'bet1' || round.phase === 'bet2' ? p.roundBet : 0,
         committed: p.committed,
         cards,

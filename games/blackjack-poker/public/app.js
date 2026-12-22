@@ -173,6 +173,7 @@
     if (hidden) return `<span class="${cls.join(' ')} back" aria-label="Face-down card"></span>`;
     if (card.value < 0) cls.push('neg');
     if (mine && !card.up) cls.push('secret');
+    if (mine && seat.pick === index) cls.push('sel');
     const label = cardLabel(card.value);
     if (pickable) {
       if (selected === index) cls.push('sel');
@@ -218,7 +219,7 @@
       else if (!active && seat.winner) tag = '<span class="tag good">Winner</span>';
       else if (active && seat.allIn) tag = '<span class="tag hot">All in</span>';
       else if (active && round.phase === 'hit' && seat.stayed) tag = '<span class="tag">Stayed</span>';
-      else if (active && round.phase === 'reveal' && !seat.revealed) tag = '<span class="tag dim">Choosing</span>';
+      else if (active && round.phase === 'reveal') tag = seat.revealed ? '<span class="tag">Ready</span>' : '<span class="tag dim">Choosing</span>';
     } else if (!seat.connected) {
       tag = '<span class="tag dim">Offline</span>';
     } else if (seat.sittingOut) {

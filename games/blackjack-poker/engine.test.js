@@ -169,7 +169,7 @@ test('everyone else folds: last player takes the pot and shows nothing', () => {
   assert.equal(state.result.type, 'fold');
   assert.equal(state.result.winner, 'a');
   assert.deepEqual(chips(state), { a: 32, b: 29, c: 29 });
-  assert.deepEqual(state.result.net, { a: 2, b: -1, c: -1 });
+  assert.deepEqual({ ...state.result.net }, { a: 2, b: -1, c: -1 });
   assert.deepEqual(visibleHand(state, state.players[0], 'b').map((c) => c.value), [1, null, null]);
 });
 
@@ -326,17 +326,77 @@ test('buildPots: folded chips stay in, three-way all-ins layer correctly', () =>
   assert.equal(pots.reduce((s, p) => s + p.amount, 0), 4 + 10 + 25 + 25 + 7);
 });
 
-test('buildPots: chips folded above every live stake go to the last pot', () => {
-  const pots = buildPots([
-    { id: 'a', committed: 20, folded: true },
-    { id: 'b', committed: 20, folded: true },
-    { id: 'c', committed: 5, folded: false },
-    { id: 'd', committed: 8, folded: false },
-  ]);
-  assert.deepEqual(pots, [
-    { amount: 20, eligible: ['c', 'd'] },
-    { amount: 9 + 24, eligible: ['d'] },
-  ]);
+test('players who leave get back chips that nobody still in the round matched', () => {
+  // a and b put in 6 each, c is all in for 3, d for 4. Then a and b both leave.
+  const state = rig([20, 20, 3, 4], { limit: 10, hands: [[1, 1, 1], [1, 1, 1], [2, 2, 2], [2, 2, 2]] });
+  revealAll(state);
+  act(state, 'a', { type: 'raise', to: 5 });
+  act(state, 'b', { type: 'call' });
+  act(state, 'c', { type: 'call' });
+  act(state, 'd', { type: 'call' });
+  forceFold(state, 'a');
+  forceFold(state, 'b');
+  stayAll(state);
+  assert.equal(state.phase, 'done');
+  // Only the first 4 chips from each of a and b were matched by anyone left.
+  assert.deepEqual(state.result.pots.map((p) => [p.amount, p.eligible]), [[12, ['c', 'd']], [3, ['d']]]);
+  assert.deepEqual({ ...state.result.net }, { a: -4, b: -4, c: 3, d: 5 });
+  assert.deepEqual(chips(state), { a: 16, b: 16, c: 6, d: 9 });
+});
+
+test('a bettor who leaves: unmatched chips come back whether the round ends by fold or showdown', () => {
+  const start = () => {
+    const state = rig([30, 3, 30], { limit: 10, hands: [[1, 1, 1], [2, 2, 2], [3, 3, 3]] });
+    revealAll(state);
+    act(state, 'a', { type: 'raise', to: 10 });
+    act(state, 'b', { type: 'call' }); // all in for 2
+    return state;
+  };
+  let state = start();
+  forceFold(state, 'a');
+  act(state, 'c', { type: 'fold' }); // b wins by fold
+  assert.equal(state.result.type, 'fold');
+  assert.deepEqual(chips(state), { a: 27, b: 7, c: 29 });
+
+  state = start();
+  act(state, 'c', { type: 'fold' }); // betting closes, then a leaves
+  forceFold(state, 'a');
+  assert.deepEqual(chips(state), { a: 27, b: 7, c: 29 });
+});
+
+test('nobody has to call a bet from a player who left when there is no one else to bet against', () => {
+  const state = rig([20, 20, 1], { limit: 10, hands: [[1, 1, 1], [3, 3, 3], [2, 2, 2]] });
+  revealAll(state); // c is all in from the ante
+  act(state, 'a', { type: 'raise', to: 10 });
+  forceFold(state, 'a');
+  assert.equal(state.phase, 'hit'); // b is not asked to call a dead bet
+  assert.deepEqual(chips(state), { a: 19, b: 19, c: 0 });
+  stayAll(state);
+  assert.deepEqual(chips(state), { a: 19, b: 22, c: 0 });
+});
+
+test('reveals are simultaneous: a chosen card stays hidden until everyone has chosen', () => {
+  const state = rig([30, 30, 30], { hands: [[1, 2, 3], [4, 5, 6], [7, 1, 1]] });
+  act(state, 'a', { type: 'reveal', index: 1 });
+  act(state, 'b', { type: 'reveal', index: 2 });
+  assert.equal(state.players[0].revealed, true);
+  assert.deepEqual(visibleHand(state, state.players[0], 'c').map((c) => c.value), [null, null, null]);
+  assert.ok(!state.events.some((e) => e.type === 'reveal'));
+  act(state, 'c', { type: 'reveal', index: 0 });
+  assert.deepEqual(visibleHand(state, state.players[0], 'c').map((c) => c.value), [null, 2, null]);
+  assert.deepEqual(visibleHand(state, state.players[1], 'c').map((c) => c.value), [null, null, 6]);
+  assert.deepEqual(state.events.filter((e) => e.type === 'reveal').map((e) => [e.id, e.value]), [['a', 2], ['b', 6], ['c', 7]]);
+});
+
+test('odd ids and antes cannot corrupt stacks', () => {
+  const randInt = seeded(3);
+  const state = newRound({ players: [{ id: 'toString', chips: 30 }, { id: '__proto__', chips: 30 }], randInt });
+  revealAll(state);
+  act(state, 'toString', { type: 'fold' });
+  assert.deepEqual(state.players.map((pl) => pl.chips), [29, 31]);
+  for (const ante of [0, -3, 1.5, NaN]) {
+    assert.throws(() => newRound({ players: [{ id: 'a', chips: 5 }, { id: 'b', chips: 5 }], randInt, ante }), RuleError);
+  }
 });
 
 test('betting is skipped when at most one player has chips left', () => {
@@ -457,10 +517,8 @@ test('fuzz: random legal play conserves chips and always finishes', () => {
         assert.ok(pot.winners.length > 0);
         for (const id of pot.winners) assert.ok(pot.eligible.includes(id));
       }
-      // A short stack never wins more than its own stake from each player.
-      const topLive = Math.max(...state.players.filter((pl) => !pl.folded).map((pl) => pl.committed));
+      // Nobody wins more than their own stake from each other player.
       for (const pl of state.players) {
-        if (pl.committed === topLive) continue;
         const cap = state.players.reduce((s, o) => s + Math.min(o.committed, pl.committed), 0);
         assert.ok((state.result.payouts[pl.id] || 0) <= cap, `seed ${seed}: ${pl.id} overpaid`);
       }

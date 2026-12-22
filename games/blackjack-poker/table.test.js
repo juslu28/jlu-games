@@ -68,22 +68,30 @@ test("a view never contains another player's face-down cards or the deck", (t) =
   const table = setup(['ann', 'bob', 'cat'], {}, t);
   table.handle('ann', { t: 'start' });
   table.handle('bob', { t: 'act', action: { type: 'reveal', index: 1 } });
-  const view = table.view('ann');
-  const text = JSON.stringify(view);
+  let view = table.view('ann');
   assert.ok(!('deck' in view.round) || typeof view.round.deck === 'number');
+  // Bob has chosen, but nothing is turned over until everyone has.
+  assert.ok(view.seats[1].cards.every((c) => c.value === null));
+  assert.equal(view.seats[1].revealed, true);
+  assert.equal(table.view('bob').seats[1].pick, 1);
+  assert.equal(view.seats[1].pick, undefined);
+  assert.ok(!view.log.some((line) => line.includes('showed')));
+  table.handle('ann', { t: 'act', action: { type: 'reveal', index: 0 } });
+  table.handle('cat', { t: 'act', action: { type: 'reveal', index: 2 } });
+  view = table.view('ann');
   const bob = view.seats[1];
   assert.deepEqual(bob.cards.map((c) => c.value === null), [true, false, true]);
   assert.equal(bob.total, null);
   const cat = view.seats[2];
-  assert.ok(cat.cards.every((c) => c.value === null));
+  assert.deepEqual(cat.cards.map((c) => c.value === null), [true, true, false]);
   const mine = view.seats[0];
   assert.ok(mine.cards.every((c) => Number.isInteger(c.value)));
   assert.equal(mine.total, mine.cards.reduce((s, c) => s + c.value, 0));
-  assert.ok(!text.includes('"hand"'));
+  assert.ok(!JSON.stringify(view).includes('"hand"'));
   // A spectator sees only face-up cards.
   table.join('eve', 'Eve');
   const spy = table.view('eve');
-  assert.equal(spy.seats.filter(Boolean).flatMap((s) => s.cards).filter((c) => c.value !== null).length, 1);
+  assert.equal(spy.seats.filter(Boolean).flatMap((s) => s.cards).filter((c) => c.value !== null).length, 3);
 });
 
 test('rounds keep coming, and the lead passes one seat clockwise', async (t) => {

@@ -284,7 +284,7 @@ button.seat.empty:hover { border-color: var(--gold); background: rgba(240, 184, 
 }
 .card.pick { cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
 .card.pick:hover { transform: translateY(-4px); }
-.card.pick.sel { transform: translateY(-9px); box-shadow: 0 0 0 3px var(--gold), 0 8px 14px rgba(0, 0, 0, 0.5); }
+.card.sel { transform: translateY(-9px); box-shadow: 0 0 0 3px var(--gold), 0 8px 14px rgba(0, 0, 0, 0.5); }
 .card.deal { animation: deal 0.28s ease-out backwards; }
 .card.flip { animation: flip 0.32s ease-out; }
 .hand .card.deal:nth-child(2) { animation-delay: 0.05s; }
