@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1016">
+  <title>Partition</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%231a2130'/%3E%3Cpath d='M16 5v22M5 16h11' stroke='%23f2c14e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='10' r='4' fill='%234f9cf7'/%3E%3Crect x='6' y='20' width='7' height='7' rx='2' fill='%23f0595e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="icon-btn" href="/" aria-label="All games" title="All games">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <h1>Partition</h1>
+    <button class="code" id="code-btn" data-cmd="copy" title="Copy invite link" hidden>
+      <span>Code</span><b id="code"></b>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+    </button>
+    <span class="grow"></span>
+    <button class="text-btn" data-cmd="rules">Rules</button>
+  </header>
+
+  <div id="turn" class="turn" aria-live="polite"></div>
+
+  <main id="stage">
+    <svg id="board" viewBox="-16 -16 732 732" role="img" aria-label="Game board">
+      <g id="l-cells"></g>
+      <g id="l-walls"></g>
+      <g id="l-marks"></g>
+      <g id="l-counters"></g>
+      <g id="l-hits"></g>
+    </svg>
+  </main>
+
+  <section id="players" class="players"></section>
+  <footer id="actions" class="actions"></footer>
+
+  <dialog id="rules-dialog">
+    <div class="rules">
+      <h2>How to play</h2>
+      <p><b>Goal:</b> wall off the largest territory.</p>
+      <h3>Your turn</h3>
+      <ol>
+        <li><b>Move</b> one of your counters to an empty square. You must move.</li>
+        <li><b>Build a wall</b> on one side of the square it landed on.</li>
+      </ol>
+      <h3>Counters</h3>
+      <ul>
+        <li><b>Square counter:</b> 1 or 2 squares in a straight line.</li>
+        <li><b>Round counter:</b> 1 square, then optionally turn left or right for 1 more.</li>
+        <li>No diagonal steps, no passing through other counters, no crossing walls.</li>
+      </ul>
+      <h3>Ending and scoring</h3>
+      <ul>
+        <li>The game ends as soon as walls separate every player's counters from everyone else's.</li>
+        <li>You score every square in the areas that hold your counters. Empty areas count for nobody.</li>
+        <li>Most squares wins. Tied? The biggest single area wins. Still tied? You share the place.</li>
+      </ul>
+      <h3>Good to know</h3>
+      <ul>
+        <li>You have 90 seconds per turn. Run out and the turn is skipped; if you had already moved, your wall is placed at random.</li>
+        <li>If none of your counters can move, your turn is skipped.</li>
+        <li><b>3 players:</b> each player has one wall breaker for the whole game. Use it to remove one wall in your counter's path, move through, then build your wall as usual.</li>
+        <li><b>2 players:</b> round counters start in fixed spots and there are no wall breakers.</li>
+      </ul>
+      <form method="dialog"><button class="btn primary">Got it</button></form>
+    </div>
+  </dialog>
+
+  <dialog id="name-dialog">
+    <form method="dialog" id="name-form">
+      <h2>What should we call you?</h2>
+      <input id="name-input" maxlength="14" autocomplete="nickname" placeholder="Your name" required>
+      <button class="btn primary" type="submit">Join game</button>
+    </form>
+  </dialog>
+
+  <div id="banner" class="banner" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

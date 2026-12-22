@@ -45,6 +45,17 @@
       color: var(--text);
       font: inherit;
     }
+    select {
+      flex: 1;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+    #partition button { flex: 1; }
     #code { text-transform: uppercase; letter-spacing: 0.2em; font-weight: 650; }
     #code::placeholder { letter-spacing: 0.08em; font-weight: 400; text-transform: none; }
     button {
@@ -85,13 +96,34 @@
       </div>
     </form>
 
-    <div class="or"></div>
+  </section>
 
+  <section class="card">
+    <h2>Partition</h2>
+    <div class="tags"><span>2–3 players</span><span>Counters &amp; walls</span></div>
+    <p>Move your counters, build walls, and close off the biggest territory on the board.</p>
+
+    <form id="partition">
+      <label for="p-players">Players</label>
+      <div class="row">
+        <select id="p-players">
+          <option value="2">2 players</option>
+          <option value="3">3 players</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top: 8px">
+        <button class="primary" type="submit" value="online">Play online</button>
+        <button type="submit" value="local">Same device</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
     <form id="join">
-      <label for="code">Have a code?</label>
+      <label for="code">Have a code? It works for any game.</label>
       <div class="row">
         <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letters" required>
-        <button type="submit">Join table</button>
+        <button type="submit">Join</button>
       </div>
     </form>
     <p class="error" id="error" role="alert"></p>
@@ -127,7 +159,24 @@
       }
     });
 
-    document.getElementById('join').addEventListener('submit', async (event) => {
+    document.getElementById('partition').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      fail('');
+      const mode = event.submitter && event.submitter.value === 'local' ? 'local' : 'online';
+      const players = Number(document.getElementById('p-players').value);
+      try {
+        const room = await api('/api/rooms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game: 'partition', settings: { mode, players } }),
+        });
+        location.href = `/${room.game}/?room=${room.code}${mode === 'local' ? '&local=1' : ''}`;
+      } catch (err) {
+        fail(err.message);
+      }
+    });
+
+        document.getElementById('join').addEventListener('submit', async (event) => {
       event.preventDefault();
       fail('');
       const code = document.getElementById('code').value.trim().toUpperCase();

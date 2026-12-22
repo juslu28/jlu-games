@@ -185,7 +185,7 @@ export function act(state, action) {
   else throw new RuleError('Unknown action');
 }
 
-function place(state, action) {
+function place(state, action, auto = false) {
   if (state.phase !== 'setup') throw new RuleError('Counters are already placed');
   const { r, c } = action;
   if (!isSquare(r) || !isSquare(c)) throw new RuleError('Pick a square on the board');
@@ -197,7 +197,7 @@ function place(state, action) {
   const counter = state.counters.find((k) => k.owner === state.turn && k.kind === kind && k.r === null);
   counter.r = r;
   counter.c = c;
-  state.events.push({ type: 'place', player: state.turn, kind, r, c, auto: !!action.auto });
+  state.events.push({ type: 'place', player: state.turn, kind, r, c, auto });
   state.last = { move: { id: counter.id, from: null, to: { r, c } }, wall: null, broke: null };
   state.queue.shift();
   state.seq++;
@@ -261,7 +261,7 @@ export function timeout(state, randInt) {
     }
     const kinds = placeableKinds(state);
     const spot = empty[randInt(empty.length)];
-    place(state, { ...spot, kind: kinds[randInt(kinds.length)], auto: true });
+    place(state, { ...spot, kind: kinds[randInt(kinds.length)] }, true);
   } else if (state.phase === 'move') {
     state.events.push({ type: 'skip', player: state.turn, reason: 'timeout' });
     state.seq++;

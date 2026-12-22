@@ -350,3 +350,11 @@ test('place errors on a bad setup or first player', () => {
   assert.throws(() => act(state, null), RuleError);
   assert.throws(() => act(state, { type: 'place', r: '0', c: 0 }), RuleError);
 });
+
+test('a player cannot mark their own placement as automatic', () => {
+  const state = newGame({ players: 3, first: 0 });
+  act(state, { type: 'place', r: 0, c: 0, kind: 'square', auto: true });
+  assert.equal(state.events.at(-1).auto, false);
+  timeout(state, () => 0);
+  assert.equal(state.events.find((e) => e.type === 'place' && e.player === 1).auto, true);
+});
